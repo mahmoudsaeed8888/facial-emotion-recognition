@@ -1,13 +1,3 @@
----
-title: Facial Emotion Recognition
-emoji: 😄
-colorFrom: blue
-colorTo: yellow
-sdk: gradio
-app_file: app.py
-pinned: false
----
-
 # Facial Emotion Recognition — CNN on FER2013
 **AIM401 Deep Learning — Project idea #1: CNN-Based Image Classification + Web-app deployment**
 
@@ -20,7 +10,8 @@ The system takes a photo (or a live webcam stream), finds every face, and classi
 | Model | CNN built **from scratch** (no pre-trained model), 4.8 M parameters |
 | Test accuracy | **71.0%** (human accuracy on FER2013 is ≈ 65%) |
 | Macro F1 | **0.688** |
-| Deployment | Gradio web app (photo upload + live webcam), deployable on Hugging Face Spaces |
+| Deployment | **Streamlit** web app online on Streamlit Community Cloud (free) + **Gradio** app for local use with live webcam |
+| Live demo | 🔗 _(link added after the first deploy)_ |
 
 ---
 
@@ -30,7 +21,9 @@ The system takes a photo (or a live webcam stream), finds every face, and classi
 model.py        the CNN architecture
 train.py        loads data, trains the model, saves the best weights
 evaluate.py     tests the model on the test set, makes plots + report
-app.py          the web app (deployment)
+predictor.py    face detection + CNN prediction (shared by both apps)
+streamlit_app.py  online web app (deployed on Streamlit Community Cloud)
+app.py          Gradio web app for running locally (has a live-webcam tab)
 outputs/        best_model.pth + training_curves.png, confusion_matrix.png, sample_predictions.png, ...
 examples/       example faces for the demo (correctly-classified test faces + a 2-face image)
 data/           FER2013 (train/ and test/, one folder per emotion)
@@ -104,7 +97,7 @@ weighted avg      0.707     0.710     0.707      7178
   أسهل emotions: **happy** (90% recall) و **surprise** (83%) لأن ملامحهم واضحة (ابتسامة / بق وعين مفتوحين).
 - `outputs/sample_predictions.png` — أمثلة (أخضر = صح، أحمر = غلط).
 
-### Step 6 — Deployment (`app.py`)
+### Step 6 — Deployment (`predictor.py` + `streamlit_app.py` / `app.py`)
 1. **OpenCV Haar cascade** بيلاقي الوشوش في الصورة.
 2. كل وش: crop → grayscale → resize 48×48 → normalize (**نفس preprocessing بتاع التدريب بالظبط**).
 3. الـ CNN يطلع احتمالات الـ 7 emotions.
@@ -114,25 +107,30 @@ weighted avg      0.707     0.710     0.707      7178
 
 ---
 
-## 3. How to run
+## 3. How to run (locally)
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\activate
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128   # GPU (or just: pip install torch torchvision)
-pip install -r requirements.txt
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128   # GPU version of PyTorch
+pip install -r requirements-train.txt
 
-python train.py        # ~16 min on a GTX 1660 SUPER (60 epochs × 16 s)
-python evaluate.py     # re-run the test-set evaluation only
-python app.py          # open http://127.0.0.1:7860
+python train.py                    # ~16 min on a GTX 1660 SUPER (60 epochs × 16 s)
+python evaluate.py                 # re-run the test-set evaluation only
+streamlit run streamlit_app.py     # the online app, locally:  http://localhost:8501
+python app.py                      # Gradio app with live webcam: http://127.0.0.1:7860
 ```
-`python app.py` with `demo.launch(share=True)` gives a temporary public link (72 h).
 
-## 4. Deploy on Hugging Face Spaces (free, permanent link)
-1. Create an account on huggingface.co → **New Space** → SDK: **Gradio** → hardware: CPU basic (free).
-2. Upload these files (drag & drop in the "Files" tab, or `git push`):
-   `app.py`, `model.py`, `requirements.txt`, `README.md`, `outputs/best_model.pth`, `examples/*`
-3. The Space builds automatically and gives you a link like `https://huggingface.co/spaces/<user>/<name>`.
+- `requirements.txt` = only what the online app needs (CPU PyTorch, OpenCV, Streamlit).
+- `requirements-train.txt` = that + torchvision, scikit-learn, matplotlib, gradio.
+
+## 4. Online deployment — Streamlit Community Cloud (free)
+1. Sign in at **share.streamlit.io** with the GitHub account that owns this repo.
+2. **Create app** → *Deploy a public app from GitHub* → repository `mahmoudsaeed8888/facial-emotion-recognition`,
+   branch `main`, main file `streamlit_app.py`.
+3. **Advanced settings** → Python **3.12** → **Deploy**. The first build takes a few minutes.
+4. Every `git push` to `main` redeploys the app automatically.
+5. A free app sleeps after a few days without visitors; opening the link wakes it up (≈1 minute).
 
 ## 5. Notes / limitations
 - FER2013 is a hard dataset: low resolution, noisy labels; ~65–73% is the usual range for CNNs.

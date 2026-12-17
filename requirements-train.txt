@@ -1,0 +1,6 @@
+# Extra packages for training (train.py), evaluation (evaluate.py) and the Gradio app (app.py).
+-r requirements.txt
+torchvision
+scikit-learn
+matplotlib
+gradio
