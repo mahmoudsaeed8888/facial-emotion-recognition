@@ -1,0 +1,5 @@
+{
+ "test_accuracy": 0.7099,
+ "macro_f1": 0.6882,
+ "test_images": 7178
+}

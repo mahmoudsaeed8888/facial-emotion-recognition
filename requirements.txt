@@ -1,0 +1,8 @@
+torch
+torchvision
+numpy
+pillow
+opencv-python-headless<5    # OpenCV 5 removed the Haar face detector
+gradio
+scikit-learn
+matplotlib
