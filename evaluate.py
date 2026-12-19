@@ -96,7 +96,7 @@ def main():
     y_pred = probs.argmax(1)  #لكل صورة، بياخد رقم الإحساس صاحب أعلى احتمال
 
     acc = accuracy_score(y_test, y_pred)   #نسبة الصور اللي الموديل عرفها صح من الكل
-    macro_f1 = f1_score(y_test, y_pred, average="macro")  # Precisio + Recall
+    macro_f1 = f1_score(y_test, y_pred, average="macro")  # F1 = 2*P*R / (P+R) لكل إحساس، و macro = متوسط الـ 7 بنفس الوزن
     report = classification_report(y_test, y_pred, target_names=EMOTIONS, digits=3, zero_division=0)  #طلّع تقرير فيه لكل إحساس: precision، recall، f1، وعدد الصور
     cm = confusion_matrix(y_test, y_pred) # جدول 7×7 (حقيقي × متوقع)، وده اللي بيتبعت لـ plot_confusion.
 
