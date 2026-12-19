@@ -13,6 +13,8 @@ The system takes a photo (or a live webcam stream), finds every face, and classi
 | Deployment | **Streamlit** web app online on Streamlit Community Cloud (free) + **Gradio** app for local use with live webcam |
 | Live demo | 🔗 _(link added after the first deploy)_ |
 
+📄 **Full explanation (Arabic) + expected exam questions:** [Project_Explanation.pdf](Project_Explanation.pdf)
+
 ---
 
 ## 1. Project files

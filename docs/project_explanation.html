@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Facial Emotion Recognition — شرح البروجيكت</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; font-size: 10.5pt; line-height: 1.65; color: #1d2433; margin: 0; }
+  h1, h2, h3 { color: #13306b; line-height: 1.35; }
+  h2 { font-size: 16pt; margin-top: 18px !important; border-bottom: 3px solid #2f6fdf; padding-bottom: 4px; margin: 0 0 10px; }
+  h3 { font-size: 13pt; margin: 16px 0 6px; color: #1f4fa8; }
+  p { margin: 6px 0; }
+  ul, ol { margin: 4px 0; padding-right: 22px; padding-left: 0; }
+  li { margin: 2px 0; }
+  .en { direction: ltr; unicode-bidi: isolate; font-family: Consolas, "Segoe UI", monospace; font-size: 10pt; background: #eef2fa; padding: 0 4px; border-radius: 3px; }
+  pre { direction: ltr; text-align: left; font-family: Consolas, monospace; font-size: 9pt; line-height: 1.45; background: #0f1b33; color: #e6edf8; padding: 10px 12px; border-radius: 6px; white-space: pre-wrap; margin: 8px 0; page-break-inside: avoid; }
+  pre .c { color: #8fb3e8; }
+  pre .k { color: #ffcb6b; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 10.5pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #c9d3e6; padding: 5px 8px; text-align: right; vertical-align: top; }
+  th { background: #e4ecfb; color: #13306b; }
+  td.ltr, th.ltr { direction: ltr; text-align: left; font-family: Consolas, monospace; font-size: 9.5pt; }
+  .box { background: #f3f7ff; border-right: 5px solid #2f6fdf; padding: 8px 12px; margin: 10px 0; border-radius: 4px; page-break-inside: avoid; }
+  .warn { background: #fff6e8; border-right-color: #e8901c; }
+  .ok { background: #eefaf1; border-right-color: #2e9e57; }
+  .page { }
+  .cover, .newpage { page-break-after: always; }
+  .qa-start { page-break-before: always; }
+  h2 { page-break-after: avoid; } h3 { page-break-after: avoid; }
+  img { max-width: 100%; display: block; margin: 8px auto; border: 1px solid #dde3ee; border-radius: 4px; }
+  .cap { text-align: center; font-size: 9.5pt; color: #5a6478; margin-top: -2px; }
+  .cover { text-align: center; padding-top: 55mm; }
+  .cover h1 { font-size: 30pt; margin: 0; direction: ltr; }
+  .cover .sub { font-size: 15pt; color: #2f6fdf; margin: 6px 0 30px; }
+  .kpis { display: flex; justify-content: center; gap: 14px; margin: 26px 0; direction: ltr; }
+  .kpi { border: 2px solid #2f6fdf; border-radius: 10px; padding: 10px 18px; min-width: 120px; }
+  .kpi b { display: block; font-size: 22pt; color: #13306b; }
+  .kpi span { font-size: 9.5pt; color: #5a6478; }
+  .flow { display: flex; direction: ltr; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; margin: 10px 0; font-size: 9.5pt; }
+  .flow div { background: #e4ecfb; border: 1px solid #9db6e6; border-radius: 6px; padding: 6px 8px; text-align: center; }
+  .flow i { font-style: normal; color: #2f6fdf; font-weight: bold; }
+  .qa { page-break-inside: avoid; margin: 8px 0; }
+  .qa .q { font-weight: bold; color: #13306b; }
+  .qa .q::before { content: "س: "; color: #2f6fdf; }
+  .qa .a::before { content: "ج: "; font-weight: bold; color: #2e9e57; }
+  .toc li { margin: 3px 0; }
+</style>
+</head>
+<body>
+
+<!-- ======================= COVER ======================= -->
+<div class="page cover">
+  <h1>Facial Emotion Recognition</h1>
+  <div class="sub">التعرّف على مشاعر الوش باستخدام CNN</div>
+  <p style="font-size:13pt">AIM401 — Deep Learning<br>Project idea #1: CNN-Based Image Classification + Web-app Deployment</p>
+  <div class="kpis">
+    <div class="kpi"><b>71.0%</b><span>Test accuracy</span></div>
+    <div class="kpi"><b>0.688</b><span>Macro F1</span></div>
+    <div class="kpi"><b>7</b><span>Emotions</span></div>
+    <div class="kpi"><b>4.8M</b><span>Parameters</span></div>
+  </div>
+  <p>Dataset: FER2013 (35,887 grayscale faces, 48×48)<br>
+  Model: CNN built from scratch — PyTorch<br>
+  Deployment: Streamlit (online) + Gradio (local, live webcam)</p>
+  <p style="direction:ltr; margin-top:20px; color:#5a6478">github.com/mahmoudsaeed8888/facial-emotion-recognition</p>
+  <p style="color:#5a6478">Mahmoud Saeed — December 2026</p>
+</div>
+
+<!-- ======================= TOC + IDEA ======================= -->
+<div class="page newpage">
+  <h2>المحتويات</h2>
+  <ol class="toc">
+    <li>فكرة البروجيكت</li>
+    <li>الداتا سيت FER2013</li>
+    <li>الـ Pipeline من أوله لآخره</li>
+    <li>تجهيز الداتا والـ Augmentation — <span class="en">train.py</span></li>
+    <li>الموديل CNN — <span class="en">model.py</span></li>
+    <li>التدريب — <span class="en">train.py</span></li>
+    <li>التقييم والنتايج — <span class="en">evaluate.py</span></li>
+    <li>الـ Deployment — <span class="en">predictor.py</span> و <span class="en">streamlit_app.py</span></li>
+    <li>مشاكل قابلتنا وحلّيناها</li>
+    <li>أسئلة متوقعة من الدكتور + الإجابات</li>
+    <li>تشغيل البروجيكت</li>
+  </ol>
+
+  <h2 style="margin-top:22px">1. فكرة البروجيكت</h2>
+  <p>السيستم بياخد صورة (أو صورة من الكاميرا)، <b>يلاقي كل الوشوش اللي فيها</b>، ولكل وش يقول الـ emotion بتاعه من 7 مشاعر:</p>
+  <table>
+    <tr><th>angry</th><th>disgust</th><th>fear</th><th>happy</th><th>neutral</th><th>sad</th><th>surprise</th></tr>
+    <tr><td>غضب 😠</td><td>اشمئزاز 🤢</td><td>خوف 😨</td><td>سعادة 😄</td><td>محايد 😐</td><td>حزن 😢</td><td>مفاجأة 😲</td></tr>
+  </table>
+  <p>ده نوع من <b>Image Classification</b> (فكرة رقم 1 في الـ project ideas): الـ input صورة، والـ output واحد من 7 classes.
+  عملنا الموديل <b>CNN من الصفر</b> (من غير pretrained model)، ودرّبناه على FER2013، وعملناله <b>Web app</b> كـ deployment.</p>
+
+  <h3>استخدامات عملية</h3>
+  <ul>
+    <li>قياس رضا العملاء أو انتباه الطلبة في الفصل.</li>
+    <li>أنظمة مساعدة لمتابعة الحالة النفسية.</li>
+    <li>ألعاب وتطبيقات تتفاعل مع مشاعر المستخدم.</li>
+  </ul>
+
+  <h3>الأدوات المستخدمة</h3>
+  <table>
+    <tr><th>الأداة</th><th>استخدامها</th></tr>
+    <tr><td class="ltr">PyTorch</td><td>بناء وتدريب الـ CNN</td></tr>
+    <tr><td class="ltr">torchvision (transforms v2)</td><td>الـ Data augmentation</td></tr>
+    <tr><td class="ltr">scikit-learn</td><td>تقسيم الداتا (stratified split) والـ metrics</td></tr>
+    <tr><td class="ltr">matplotlib</td><td>رسم الـ curves والـ confusion matrix</td></tr>
+    <tr><td class="ltr">OpenCV</td><td>تحديد مكان الوش في الصورة (Haar cascade)</td></tr>
+    <tr><td class="ltr">Streamlit / Gradio</td><td>واجهة الويب (Deployment)</td></tr>
+  </table>
+</div>
+
+<!-- ======================= DATASET + PIPELINE ======================= -->
+<div class="page">
+  <h2>2. الداتا سيت FER2013</h2>
+  <ul>
+    <li>صور وشوش <b>grayscale</b> (أبيض وأسود) مقاسها <b>48×48</b> بكسل، الوش متوسّط في الصورة.</li>
+    <li>متقسمة لفولدرين <span class="en">train/</span> و <span class="en">test/</span>، وجوه كل واحد فولدر لكل emotion.</li>
+    <li>المصدر: Kaggle — <span class="en">msambare/fer2013</span></li>
+  </ul>
+  <table>
+    <tr><th>Emotion</th><th>Train</th><th>Test</th><th>نسبة من الـ train</th></tr>
+    <tr><td>happy</td><td>7,215</td><td>1,774</td><td>25.1%</td></tr>
+    <tr><td>neutral</td><td>4,965</td><td>1,233</td><td>17.3%</td></tr>
+    <tr><td>sad</td><td>4,830</td><td>1,247</td><td>16.8%</td></tr>
+    <tr><td>fear</td><td>4,097</td><td>1,024</td><td>14.3%</td></tr>
+    <tr><td>angry</td><td>3,995</td><td>958</td><td>13.9%</td></tr>
+    <tr><td>surprise</td><td>3,171</td><td>831</td><td>11.0%</td></tr>
+    <tr><td>disgust</td><td>436</td><td>111</td><td>1.5%</td></tr>
+    <tr><th>المجموع</th><th>28,709</th><th>7,178</th><th>35,887 صورة</th></tr>
+  </table>
+  <div class="box warn"><b>الداتا imbalanced:</b> happy فيها 7,215 صورة و disgust فيها 436 بس (أقل 16 مرة).
+  عشان كده ماينفعش نعتمد على الـ accuracy لوحدها، وبنقيس كمان <b>Macro F1</b> اللي بيدّي كل class نفس الوزن.</div>
+  <div class="box"><b>صعوبة الداتا:</b> الصور صغيرة جدًا، وفيها noise في الـ labels (صور متصنفة غلط)، وكمان فيه emotions شبه بعض
+  (fear و sad و surprise). دقة الإنسان نفسه على FER2013 حوالي <b>65%</b>، والموديلات الـ CNN عادةً بتجيب 65–73%.</div>
+
+  <h2 style="margin-top:20px">3. الـ Pipeline من أوله لآخره</h2>
+  <div class="flow">
+    <div>FER2013<br>images</div><i>→</i>
+    <div>Split<br>90% / 10%</div><i>→</i>
+    <div>Augmentation<br>+ Normalize</div><i>→</i>
+    <div>CNN<br>training</div><i>→</i>
+    <div>Best model<br>(val acc)</div><i>→</i>
+    <div>Test set<br>evaluation</div><i>→</i>
+    <div>Web app</div>
+  </div>
+  <p><b>وقت الاستخدام (inference) في الـ app:</b></p>
+  <div class="flow">
+    <div>Photo</div><i>→</i>
+    <div>Face detection<br>(Haar cascade)</div><i>→</i>
+    <div>Crop → Gray<br>→ 48×48</div><i>→</i>
+    <div>Normalize<br>[-1, 1]</div><i>→</i>
+    <div>CNN<br>+ Softmax</div><i>→</i>
+    <div>Box + label<br>+ probabilities</div>
+  </div>
+  <table>
+    <tr><th>الملف</th><th>وظيفته</th></tr>
+    <tr><td class="ltr">model.py</td><td>تعريف الـ CNN (الـ architecture)</td></tr>
+    <tr><td class="ltr">train.py</td><td>تحميل الداتا، الـ augmentation، التدريب، وحفظ أحسن موديل</td></tr>
+    <tr><td class="ltr">evaluate.py</td><td>اختبار الموديل على الـ test set + الرسومات والتقارير</td></tr>
+    <tr><td class="ltr">predictor.py</td><td>تحديد الوشوش + التوقع (مشترك بين الـ apps)</td></tr>
+    <tr><td class="ltr">streamlit_app.py</td><td>الـ web app الأونلاين (Streamlit Cloud)</td></tr>
+    <tr><td class="ltr">app.py</td><td>web app بـ Gradio للتشغيل على الجهاز (فيه webcam لايف)</td></tr>
+    <tr><td class="ltr">outputs/</td><td>الموديل المتدرب <span class="en">best_model.pth</span> + الرسومات والنتايج</td></tr>
+  </table>
+</div>
+
+<!-- ======================= DATA PREP ======================= -->
+<div class="page">
+  <h2>4. تجهيز الداتا والـ Augmentation</h2>
+
+  <h3>4.1 تحميل الصور</h3>
+<pre><span class="k">def</span> load_split(split):
+    <span class="c">"""Read every image of data/&lt;split&gt;/&lt;emotion&gt;/*.jpg into a uint8 array + label array."""</span>
+    images, labels = [], []
+    <span class="k">for</span> label, emotion <span class="k">in</span> enumerate(EMOTIONS):
+        <span class="k">for</span> f <span class="k">in</span> sorted((DATA_DIR / split / emotion).glob(<span class="k">"*"</span>)):
+            img = Image.open(f).convert(<span class="k">"L"</span>).resize((IMG_SIZE, IMG_SIZE))
+            images.append(np.asarray(img, dtype=np.uint8))
+            labels.append(label)
+    <span class="k">return</span> np.stack(images), np.array(labels)</pre>
+  <ul>
+    <li>الـ label هو <b>رقم</b> الـ emotion في الليستة: angry=0, disgust=1, … surprise=6.</li>
+    <li><span class="en">convert("L")</span> = grayscale (channel واحدة). الصور كلها بنحمّلها في الـ RAM مرة واحدة (حوالي 65 MB بس) عشان التدريب يبقى أسرع.</li>
+  </ul>
+
+  <h3>4.2 تقسيم الداتا: Train / Validation / Test</h3>
+<pre>x_tr, x_val, y_tr, y_val = train_test_split(
+    x_all, y_all, test_size=<span class="k">0.1</span>, stratify=y_all, random_state=args.seed)</pre>
+  <table>
+    <tr><th>الجزء</th><th>العدد</th><th>بنستخدمه في إيه</th></tr>
+    <tr><td>Train</td><td>25,838</td><td>الموديل بيتعلم منه (بيحدّث الـ weights)</td></tr>
+    <tr><td>Validation</td><td>2,871</td><td>بنختار بيه أحسن epoch (الموديل مابيتعلمش منه)</td></tr>
+    <tr><td>Test</td><td>7,178</td><td>التقييم النهائي بس — <b>ماحدش بيبص عليه أثناء التدريب</b></td></tr>
+  </table>
+  <p><b>stratify</b> معناها إن نسبة كل emotion في الـ validation هي هي نسبتها في الـ train، عشان disgust القليلة تكون موجودة في الاتنين.</p>
+
+  <h3>4.3 الـ Normalization</h3>
+<pre><span class="k">def</span> normalize(x):
+    <span class="c">"""[0, 1] -&gt; [-1, 1]  (centred inputs make training easier)."""</span>
+    <span class="k">return</span> (x - <span class="k">0.5</span>) / <span class="k">0.5</span></pre>
+  <p>البكسل من 0–255 → نقسم على 255 يبقى 0–1 → بعدين <span class="en">(x-0.5)/0.5</span> يبقى من −1 لـ 1.
+  الـ inputs المتمركزة حوالين الصفر بتخلي الـ gradients أحسن والتدريب أسرع وأكثر استقرار.</p>
+
+  <h3>4.4 الـ Data Augmentation</h3>
+<pre>train_tf = v2.Compose([
+    v2.RandomHorizontalFlip(),                                    <span class="c"># mirror image</span>
+    v2.RandomAffine(degrees=<span class="k">10</span>, translate=(<span class="k">0.1</span>, <span class="k">0.1</span>), scale=(<span class="k">0.9</span>, <span class="k">1.1</span>)),
+    v2.ColorJitter(brightness=<span class="k">0.3</span>, contrast=<span class="k">0.3</span>),                 <span class="c"># lighting changes</span>
+    v2.RandomErasing(p=<span class="k">0.25</span>, scale=(<span class="k">0.02</span>, <span class="k">0.12</span>)),                  <span class="c"># hide a small patch</span>
+])</pre>
+  <table>
+    <tr><th>التحويل</th><th>بيعمل إيه</th><th>ليه</th></tr>
+    <tr><td class="ltr">HorizontalFlip</td><td>يعكس الصورة يمين/شمال</td><td>الابتسامة ابتسامة حتى لو معكوسة</td></tr>
+    <tr><td class="ltr">RandomAffine</td><td>دوران ±10°، إزاحة 10%، zoom ±10%</td><td>الوش مش دايمًا في النص بالظبط</td></tr>
+    <tr><td class="ltr">ColorJitter</td><td>يغيّر الإضاءة والـ contrast ±30%</td><td>الصور الحقيقية إضاءتها مختلفة</td></tr>
+    <tr><td class="ltr">RandomErasing</td><td>يخبّي مربع صغير من الصورة (25% من المرات)</td><td>يعلّم الموديل يعتمد على أكتر من جزء في الوش (occlusion)</td></tr>
+  </table>
+  <div class="box ok">الـ augmentation بيحصل <b>على الـ train بس</b> و<b>عشوائي كل epoch</b>، فالموديل كل مرة بيشوف "نسخة جديدة" من كل صورة
+  → ده بيقلل الـ <b>overfitting</b> جامد. الـ validation والـ test من غير augmentation.</div>
+</div>
+
+<!-- ======================= MODEL ======================= -->
+<div class="page">
+  <h2>5. الموديل — CNN (<span class="en">model.py</span>)</h2>
+  <h3>5.1 الـ Conv block (الوحدة الأساسية)</h3>
+<pre><span class="k">def</span> conv_block(in_ch, out_ch, dropout):
+    <span class="c">"""Two 3x3 convolutions, each followed by BatchNorm + ReLU, then MaxPool halves the size."""</span>
+    <span class="k">return</span> nn.Sequential(
+        nn.Conv2d(in_ch, out_ch, kernel_size=<span class="k">3</span>, padding=<span class="k">1</span>, bias=<span class="k">False</span>),
+        nn.BatchNorm2d(out_ch),
+        nn.ReLU(inplace=<span class="k">True</span>),
+        nn.Conv2d(out_ch, out_ch, kernel_size=<span class="k">3</span>, padding=<span class="k">1</span>, bias=<span class="k">False</span>),
+        nn.BatchNorm2d(out_ch),
+        nn.ReLU(inplace=<span class="k">True</span>),
+        nn.MaxPool2d(<span class="k">2</span>),
+        nn.Dropout(dropout),
+    )</pre>
+
+  <h3>5.2 الموديل كله</h3>
+<pre><span class="k">class</span> EmotionCNN(nn.Module):
+    <span class="k">def</span> __init__(self, num_classes=len(EMOTIONS)):
+        super().__init__()
+        self.features = nn.Sequential(
+            conv_block(<span class="k">1</span>, <span class="k">64</span>, <span class="k">0.1</span>),     <span class="c"># 48 -&gt; 24</span>
+            conv_block(<span class="k">64</span>, <span class="k">128</span>, <span class="k">0.2</span>),   <span class="c"># 24 -&gt; 12</span>
+            conv_block(<span class="k">128</span>, <span class="k">256</span>, <span class="k">0.3</span>),  <span class="c"># 12 -&gt; 6</span>
+            conv_block(<span class="k">256</span>, <span class="k">512</span>, <span class="k">0.4</span>),  <span class="c"># 6  -&gt; 3</span>
+        )
+        self.classifier = nn.Sequential(
+            nn.AdaptiveAvgPool2d(<span class="k">1</span>),    <span class="c"># (512, 3, 3) -&gt; (512, 1, 1)</span>
+            nn.Flatten(),               <span class="c"># -&gt; 512</span>
+            nn.Linear(<span class="k">512</span>, <span class="k">256</span>),
+            nn.BatchNorm1d(<span class="k">256</span>),
+            nn.ReLU(inplace=<span class="k">True</span>),
+            nn.Dropout(<span class="k">0.5</span>),
+            nn.Linear(<span class="k">256</span>, num_classes),
+        )
+
+    <span class="k">def</span> forward(self, x):
+        <span class="k">return</span> self.classifier(self.features(x))</pre>
+
+  <h3>5.3 شكل الـ tensor وعدد الـ parameters في كل مرحلة</h3>
+  <table>
+    <tr><th>المرحلة</th><th class="ltr">Output shape</th><th>Parameters</th></tr>
+    <tr><td>Input</td><td class="ltr">1 × 48 × 48</td><td>—</td></tr>
+    <tr><td>Block 1</td><td class="ltr">64 × 24 × 24</td><td>37,696</td></tr>
+    <tr><td>Block 2</td><td class="ltr">128 × 12 × 12</td><td>221,696</td></tr>
+    <tr><td>Block 3</td><td class="ltr">256 × 6 × 6</td><td>885,760</td></tr>
+    <tr><td>Block 4</td><td class="ltr">512 × 3 × 3</td><td>3,540,992</td></tr>
+    <tr><td>Global Avg Pool + Flatten</td><td class="ltr">512</td><td>0</td></tr>
+    <tr><td>FC 512→256 + BN</td><td class="ltr">256</td><td>131,840</td></tr>
+    <tr><td>FC 256→7</td><td class="ltr">7 (logits)</td><td>1,799</td></tr>
+    <tr><th>المجموع</th><th></th><th>4,819,783</th></tr>
+  </table>
+  <p>مثال حساب: أول Conv في Block 2 = <span class="en">64 × 128 × 3 × 3 = 73,728</span> weight (من غير bias لأن الـ BatchNorm بعدها فيها shift).</p>
+</div>
+
+<div class="page">
+  <h3>5.4 كل layer بتعمل إيه وليه اخترناها</h3>
+  <table>
+    <tr><th style="width:22%">Layer</th><th>بتعمل إيه</th><th style="width:34%">ليه</th></tr>
+    <tr><td class="ltr">Conv2d 3×3</td><td>filters بتتحرك على الصورة وتطلّع feature maps. الأوائل بيتعلموا edges، اللي بعدهم أشكال، وآخرهم أجزاء الوش (عين، حواجب، بق)</td><td>3×3 مرتين = نفس الـ receptive field بتاع 5×5 بـ parameters أقل و ReLU زيادة (فكرة VGG)</td></tr>
+    <tr><td class="ltr">padding=1</td><td>بيحافظ على مقاس الصورة بعد الـ conv</td><td>الـ MaxPool بس هو اللي يصغّر</td></tr>
+    <tr><td class="ltr">BatchNorm</td><td>بيعمل normalize لمخرجات كل layer على مستوى الـ batch</td><td>تدريب أسرع وأكثر استقرار، ويسمح بـ learning rate أعلى</td></tr>
+    <tr><td class="ltr">ReLU</td><td><span class="en">max(0, x)</span></td><td>non-linearity وبيمنع الـ vanishing gradient</td></tr>
+    <tr><td class="ltr">MaxPool 2×2</td><td>بياخد أكبر قيمة في كل مربع 2×2 → المقاس يقل للنص</td><td>بيقلل الحسابات ويخلي الموديل يتحمل الإزاحات الصغيرة</td></tr>
+    <tr><td class="ltr">Dropout</td><td>بيقفل نسبة من الـ neurons عشوائيًا أثناء التدريب</td><td>ضد الـ overfitting. بيزيد مع العمق (0.1 → 0.4) لأن الـ layers العميقة فيها parameters أكتر</td></tr>
+    <tr><td class="ltr">Channels 64→512</td><td>عدد الـ filters بيتضاعف كل block</td><td>كل ما الصورة تصغر، نزوّد عدد الـ features</td></tr>
+    <tr><td class="ltr">Global Avg Pool</td><td>متوسط كل feature map (3×3) → رقم واحد</td><td>بدل Flatten (4,608 قيمة) → parameters أقل بكتير و overfitting أقل</td></tr>
+    <tr><td class="ltr">FC + Dropout 0.5</td><td>بيجمع الـ features ويطلّع 7 scores</td><td>الـ classifier النهائي</td></tr>
+    <tr><td class="ltr">Softmax</td><td>بيحوّل الـ 7 scores لاحتمالات مجموعها 1</td><td>مش موجود في الموديل نفسه لأن <span class="en">CrossEntropyLoss</span> بتعمله جوّاها</td></tr>
+  </table>
+  <div class="box"><b>ليه CNN مش Fully Connected عادي؟</b> الـ CNN بيستخدم نفس الـ filter على كل مكان في الصورة (weight sharing) وبيحافظ على
+  العلاقة بين البكسلات القريبة من بعض (spatial structure). لو عملنا MLP على 48×48 = 2,304 input، هنحتاج parameters كتير جدًا
+  ومش هيفهم إن العين هي العين في أي مكان.</div>
+  <div class="box"><b>ليه من الصفر ومش Transfer learning؟</b> الصور grayscale و 48×48 بس، والموديلات الجاهزة (ResNet مثلًا) متدربة على صور ملونة
+  224×224. الـ CNN الصغير من الصفر جاب 71%، وده في نطاق الموديلات المعروفة على FER2013، ومن غير ما نخرج برا مواضيع الكورس.</div>
+</div>
+
+<!-- ======================= TRAINING ======================= -->
+<div class="page">
+  <h2>6. التدريب (<span class="en">train.py</span>)</h2>
+  <h3>6.1 الإعدادات</h3>
+<pre>model = EmotionCNN().to(device)
+criterion = nn.CrossEntropyLoss(label_smoothing=<span class="k">0.1</span>)
+optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=<span class="k">0.05</span>)
+scheduler = torch.optim.lr_scheduler.OneCycleLR(
+    optimizer, max_lr=args.lr, epochs=args.epochs, steps_per_epoch=len(train_loader))</pre>
+  <table>
+    <tr><th style="width:24%">الإعداد</th><th style="width:20%">القيمة</th><th>ليه</th></tr>
+    <tr><td>Loss</td><td class="ltr">CrossEntropy</td><td>الـ loss الطبيعية للـ multi-class classification</td></tr>
+    <tr><td>Label smoothing</td><td class="ltr">0.1</td><td>بدل ما الـ target يبقى 100% للـ class الصح، بيبقى 90% والباقي متوزع. مفيد لأن labels بتاعة FER2013 فيها غلط، وبيمنع الموديل يبقى over-confident</td></tr>
+    <tr><td>Optimizer</td><td class="ltr">AdamW</td><td>Adam (learning rate متكيّف لكل parameter) + weight decay منفصل = L2 regularization صح</td></tr>
+    <tr><td>Weight decay</td><td class="ltr">0.05</td><td>بيمنع الـ weights تكبر جدًا → overfitting أقل</td></tr>
+    <tr><td>LR schedule</td><td class="ltr">OneCycle, max 0.002</td><td>الـ LR بيطلع تدريجيًا (warm-up) وبعدين ينزل لقيمة صغيرة جدًا في الآخر → تدريب أسرع ونتيجة نهائية أحسن</td></tr>
+    <tr><td>Batch size</td><td class="ltr">128</td><td>مناسب لذاكرة الـ GPU (6 GB) ولثبات الـ BatchNorm</td></tr>
+    <tr><td>Epochs</td><td class="ltr">60</td><td>الـ validation accuracy ثبتت في الآخر (شوف الـ curves)</td></tr>
+    <tr><td>Hardware</td><td class="ltr">GTX 1660 SUPER</td><td>16 ثانية للـ epoch → حوالي 16 دقيقة للتدريب كله</td></tr>
+  </table>
+
+  <h3>6.2 الـ Training loop</h3>
+<pre><span class="k">def</span> run_epoch(model, loader, criterion, device, optimizer=<span class="k">None</span>, scheduler=<span class="k">None</span>):
+    training = optimizer <span class="k">is not None</span>
+    model.train(training)                       <span class="c"># Dropout/BatchNorm behave differently in train vs eval</span>
+    <span class="k">with</span> torch.set_grad_enabled(training):     <span class="c"># no gradients needed for validation</span>
+        <span class="k">for</span> x, y <span class="k">in</span> loader:
+            x, y = x.to(device), y.to(device)
+            logits = model(x)                   <span class="c"># 1) forward pass</span>
+            loss = criterion(logits, y)         <span class="c"># 2) compute loss</span>
+            <span class="k">if</span> training:
+                optimizer.zero_grad()           <span class="c"># 3) clear old gradients</span>
+                loss.backward()                 <span class="c"># 4) backpropagation: compute gradients</span>
+                optimizer.step()                <span class="c"># 5) update the weights</span>
+                scheduler.step()                <span class="c"># 6) update the learning rate</span></pre>
+  <p>نفس الـ function بتستخدم للـ train وللـ validation: لو مفيش optimizer يبقى evaluation بس.</p>
+  <div class="box"><b><span class="en">model.train()</span> vs <span class="en">model.eval()</span>:</b> في الـ train الـ Dropout شغال والـ BatchNorm بيحسب
+  statistics من الـ batch. في الـ eval الـ Dropout بيتقفل والـ BatchNorm بيستخدم الـ running averages اللي اتعلمها. لو نسينا ده، النتايج تبقى عشوائية.</div>
+
+  <h3>6.3 حفظ أحسن موديل (Model selection)</h3>
+<pre><span class="k">if</span> val_acc &gt; best_acc:
+    best_acc = val_acc
+    torch.save(model.state_dict(), OUT_DIR / <span class="k">"best_model.pth"</span>)</pre>
+  <p>بعد كل epoch بنقيس على الـ validation، ولو أحسن من اللي فات بنحفظ الـ weights. كده لو حصل overfitting في الآخر، إحنا محتفظين بأحسن نسخة.</p>
+</div>
+
+<!-- ======================= RESULTS ======================= -->
+<div class="page">
+  <h2>7. التقييم والنتايج (<span class="en">evaluate.py</span>)</h2>
+  <h3>7.1 Test-Time Augmentation (TTA)</h3>
+<pre>p = model(xb).softmax(<span class="k">1</span>) + model(torch.flip(xb, dims=[<span class="k">3</span>])).softmax(<span class="k">1</span>)
+probs.append((p / <span class="k">2</span>).cpu())</pre>
+  <p>بنتوقع على الصورة وعلى نسختها المعكوسة (<span class="en">dims=[3]</span> = عرض الصورة) وناخد متوسط الاحتمالات. حيلة بسيطة بتزوّد الدقة حوالي 1%.</p>
+
+  <h3>7.2 النتيجة على الـ Test set (7,178 صورة)</h3>
+  <div class="kpis">
+    <div class="kpi"><b>71.0%</b><span>Test accuracy</span></div>
+    <div class="kpi"><b>0.688</b><span>Macro F1</span></div>
+    <div class="kpi"><b>71.7%</b><span>Best val accuracy</span></div>
+  </div>
+  <table>
+    <tr><th>Emotion</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr>
+    <tr><td>angry</td><td>0.625</td><td>0.672</td><td>0.648</td><td>958</td></tr>
+    <tr><td>disgust</td><td>0.785</td><td>0.559</td><td>0.653</td><td>111</td></tr>
+    <tr><td>fear</td><td>0.601</td><td>0.511</td><td>0.552</td><td>1,024</td></tr>
+    <tr><td>happy</td><td>0.877</td><td><b>0.900</b></td><td><b>0.888</b></td><td>1,774</td></tr>
+    <tr><td>neutral</td><td>0.638</td><td>0.722</td><td>0.677</td><td>1,233</td></tr>
+    <tr><td>sad</td><td>0.612</td><td>0.553</td><td>0.581</td><td>1,247</td></tr>
+    <tr><td>surprise</td><td>0.805</td><td>0.832</td><td>0.818</td><td>831</td></tr>
+  </table>
+  <ul>
+    <li><b>Precision</b> = من اللي الموديل قال عليهم "happy"، كام واحد فعلًا happy.</li>
+    <li><b>Recall</b> = من كل الـ happy الحقيقيين، الموديل لقى كام واحد.</li>
+    <li><b>F1</b> = المتوسط التوافقي للاتنين. <b>Macro F1</b> = متوسط الـ F1 للـ 7 classes بالتساوي.</li>
+  </ul>
+  <div class="box ok"><b>القراءة:</b> happy و surprise أسهل حاجة لأن ملامحهم واضحة جدًا (ابتسامة، بق وعين مفتوحين).
+  fear و sad أصعب حاجة. disgust الـ precision بتاعتها عالية (لما يقول disgust غالبًا صح) بس الـ recall واطية لأن صورها قليلة جدًا في التدريب.</div>
+</div>
+
+<div class="page">
+  <h3>7.3 Training curves</h3>
+  <img src="../outputs/training_curves.png" style="width:95%">
+  <p class="cap">الـ loss والـ accuracy للـ train والـ validation في كل epoch</p>
+  <ul>
+    <li><b>أول 10 epochs:</b> الـ validation بيتذبذب لأن الـ learning rate عالي (مرحلة الـ warm-up بتاعة OneCycle).</li>
+    <li><b>لحد epoch ~38:</b> المنحنيين جنب بعض، والـ validation أحيانًا أعلى من الـ train لأن الـ train عليه augmentation و dropout (أصعب).</li>
+    <li><b>بعد كده:</b> الـ train بيكمّل يطلع لـ 78% والـ validation بيثبت عند ~71.7% → <b>overfitting بسيط</b>. عشان كده بنحفظ أحسن epoch.</li>
+  </ul>
+
+  <h3>7.4 Confusion matrix</h3>
+  <img src="../outputs/confusion_matrix.png" style="width:66%">
+  <p class="cap">الصف = الحقيقة، العمود = توقع الموديل. القطر = التوقعات الصح.</p>
+  <ul>
+    <li><b>disgust → angry (28%)</b>: الاتنين فيهم تكشيرة وحواجب لتحت، و disgust صورها قليلة.</li>
+    <li><b>sad → neutral (19%)</b> و <b>fear → sad (17%)</b>: ملامح قريبة جدًا من بعض حتى للبني آدم.</li>
+    <li>الأخطاء منطقية ومش عشوائية، وده دليل إن الموديل اتعلّم ملامح حقيقية.</li>
+  </ul>
+</div>
+
+<div class="page">
+  <h3>7.5 أمثلة من الـ Test set</h3>
+  <img src="../outputs/sample_predictions.png" style="width:100%">
+  <p class="cap">T = الـ label الحقيقي، P = توقع الموديل. أخضر = صح، أحمر = غلط.</p>
+
+  <h2 style="margin-top:18px">8. الـ Deployment</h2>
+  <h3>8.1 التوقع على صورة حقيقية (<span class="en">predictor.py</span>)</h3>
+<pre>face_detector = cv2.CascadeClassifier(cv2.data.haarcascades + <span class="k">"haarcascade_frontalface_default.xml"</span>)
+
+<span class="k">def</span> analyse(image):
+    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
+    faces = face_detector.detectMultiScale(gray, scaleFactor=<span class="k">1.1</span>, minNeighbors=<span class="k">5</span>, minSize=(<span class="k">40</span>, <span class="k">40</span>))
+    <span class="k">for</span> (x, y, w, h) <span class="k">in</span> faces:
+        probs = classify_face(gray[y:y + h, x:x + w])     <span class="c"># crop the face and classify it</span>
+        ...                                               <span class="c"># draw box + "happy 94%"</span>
+
+<span class="k">def</span> classify_face(gray_face):
+    face = cv2.resize(gray_face, (IMG_SIZE, IMG_SIZE))  <span class="c"># 48x48, like FER2013</span>
+    x = torch.from_numpy(face).float().div(<span class="k">255</span>).sub(<span class="k">0.5</span>).div(<span class="k">0.5</span>)[<span class="k">None</span>, <span class="k">None</span>]  <span class="c"># (1,1,48,48) in [-1,1]</span>
+    probs = (model(x).softmax(<span class="k">1</span>) + model(torch.flip(x, dims=[<span class="k">3</span>])).softmax(<span class="k">1</span>)) / <span class="k">2</span></pre>
+  <div class="box warn"><b>أهم نقطة:</b> الـ preprocessing وقت الاستخدام لازم يكون <b>نفس</b> الـ preprocessing وقت التدريب بالظبط
+  (grayscale → 48×48 → [-1, 1]). لو اختلف، الموديل هيشوف صور غريبة عليه والنتايج هتبوظ.</div>
+  <ul>
+    <li><b>Haar cascade</b>: face detector كلاسيكي جاهز في OpenCV (Viola–Jones). وظيفته يقول <b>فين</b> الوش، والـ CNN بتاعنا يقول <b>إيه</b> الـ emotion.</li>
+    <li>لو مالقاش وش (زي صور FER2013 اللي هي وش أصلًا)، بيعتبر الصورة كلها وش.</li>
+  </ul>
+</div>
+
+<div class="page">
+  <h3>8.2 الـ Web apps</h3>
+  <img src="app_result.png" style="width:62%">
+  <p class="cap">نتيجة الـ app على صورة فيها وشّين: happy 94% و sad 83%</p>
+  <table>
+    <tr><th></th><th><span class="en">streamlit_app.py</span></th><th><span class="en">app.py</span></th></tr>
+    <tr><td>المكتبة</td><td>Streamlit</td><td>Gradio</td></tr>
+    <tr><td>فين بيشتغل</td><td><b>أونلاين</b> على Streamlit Community Cloud (ببلاش)</td><td>على الجهاز <span class="en">localhost:7860</span></td></tr>
+    <tr><td>المميزات</td><td>رفع صورة، كاميرا، أمثلة جاهزة، شرح</td><td>رفع صورة + <b>webcam لايف</b></td></tr>
+    <tr><td>الـ model</td><td colspan="2">الاتنين بيستخدموا نفس <span class="en">predictor.py</span> ونفس <span class="en">best_model.pth</span> على الـ CPU</td></tr>
+  </table>
+<pre><span class="k">@st.cache_resource</span>          <span class="c"># load the model only once, not on every click</span>
+<span class="k">def</span> load_predictor():
+    <span class="k">import</span> predictor
+    <span class="k">return</span> predictor
+
+result, probs, text = predictor.analyse(np.array(image.convert(<span class="k">"RGB"</span>)))
+st.image(result)
+<span class="k">for</span> emotion, p <span class="k">in</span> sorted(probs.items(), key=<span class="k">lambda</span> kv: -kv[<span class="k">1</span>]):
+    st.progress(p, text=f<span class="k">"{EMOJI[emotion]} {emotion} - {p * 100:.1f}%"</span>)</pre>
+  <ul>
+    <li><span class="en">@st.cache_resource</span>: Streamlit بيعيد تشغيل السكريبت كله مع كل ضغطة، فده بيخلي الموديل يتحمّل مرة واحدة بس.</li>
+    <li>الـ Deployment بيتعمل من GitHub مباشرة: أي <span class="en">git push</span> بيحدّث الموقع لوحده.</li>
+    <li><span class="en">requirements.txt</span> فيه نسخة PyTorch الخاصة بالـ CPU (أصغر بكتير) لأن السيرفر المجاني مافيهوش GPU، والموديل صغير ومش محتاج GPU في الـ inference.</li>
+  </ul>
+
+  <h2 style="margin-top:18px">9. مشاكل قابلتنا وحلّيناها</h2>
+  <div class="box warn"><b>1) الـ Augmentation كان بيمسح نص الصورة.</b> في الأول كنا بنعمل normalize لـ [-1, 1] وبعدين augmentation.
+  طلع إن <span class="en">ColorJitter</span> بيقصّ القيم على [0, 1]، فكل البكسلات السالبة (النص الغامق من الصورة) بقت صفر.
+  الموديل بعد epoch كان بيقول "angry" لكل حاجة (13%). <b>الحل:</b> الـ augmentation على [0, 1] الأول وبعدين الـ normalize.</div>
+  <div class="box warn"><b>2) الـ loss كانت NaN.</b> جربنا mixed precision (fp16) عشان السرعة، بس كروت GTX 16xx عندها مشكلة معروفة مع fp16
+  والـ loss بقت NaN من أول batch. <b>الحل:</b> التدريب بـ fp32.</div>
+  <div class="box warn"><b>3) التدريب كان بطيء (107 ثانية للـ epoch).</b> الـ augmentation كان بيحصل على CPU core واحد.
+  <b>الحل:</b> <span class="en">num_workers=4</span> في الـ DataLoader → 16 ثانية للـ epoch.</div>
+</div>
+
+<!-- ======================= Q&A ======================= -->
+<div class="page qa-start">
+  <h2>10. أسئلة متوقعة من الدكتور + الإجابات</h2>
+
+  <h3>عن الداتا</h3>
+  <div class="qa"><div class="q">ليه قسمت الـ train لـ train و validation؟ ما عندك test set أصلًا!</div>
+  <div class="a">الـ validation بنستخدمه نختار أحسن epoch ونظبط الإعدادات. لو استخدمنا الـ test في ده، هنبقى "بنغش" والنتيجة هتطلع أحسن من الحقيقة. الـ test بنبص عليه مرة واحدة بس في الآخر.</div></div>
+  <div class="qa"><div class="q">يعني إيه stratified split؟</div>
+  <div class="a">التقسيم بيحافظ على نسبة كل class. من غيره ممكن الـ validation يطلع فيه disgust قليل جدًا أو مافيهوش خالص.</div></div>
+  <div class="qa"><div class="q">الداتا imbalanced، عملت إيه في ده؟</div>
+  <div class="a">قسنا Macro F1 جنب الـ accuracy عشان نشوف أداء كل class بالتساوي، والـ augmentation والـ label smoothing ساعدوا. disgust جابت F1 = 0.65 رغم إنها 1.5% بس من الداتا. لو عايزين نحسّن أكتر ممكن class weights في الـ loss أو oversampling.</div></div>
+  <div class="qa"><div class="q">ليه الصور grayscale؟</div>
+  <div class="a">FER2013 نفسها grayscale. وكمان اللون مش مهم في التعبير، الشكل (الحواجب، البق، العين) هو المهم. ده بيخلّي الـ input channel واحدة بدل 3.</div></div>
+  <div class="qa"><div class="q">ليه عملت Data augmentation؟ وليه على الـ train بس؟</div>
+  <div class="a">عشان نقلل الـ overfitting: الموديل كل epoch بيشوف نسخ مختلفة شوية من نفس الصور، فبيتعلم الملامح المهمة مش يحفظ الصور. على الـ validation والـ test لأ، لأننا عايزين نقيس على الصور الحقيقية زي ما هي.</div></div>
+
+  <h3>عن الموديل</h3>
+  <div class="qa"><div class="q">اشرح الـ architecture.</div>
+  <div class="a">4 blocks، كل block فيه Conv 3×3 → BatchNorm → ReLU مرتين، وبعدهم MaxPool بيصغّر الصورة للنص و Dropout. الصورة بتروح من 48 لـ 24 لـ 12 لـ 6 لـ 3، والـ channels من 64 لـ 512. بعد كده Global Average Pooling و Fully Connected 256 و Dropout 0.5 وآخر layer فيها 7 outputs.</div></div>
+  <div class="qa"><div class="q">ليه 3×3 مرتين بدل 5×5؟</div>
+  <div class="a">اتنين 3×3 ورا بعض بيشوفوا نفس المساحة (receptive field) زي 5×5، بس الـ parameters أقل (18 بدل 25 لكل channel) وفيه ReLU زيادة → non-linearity أكتر. دي فكرة VGG.</div></div>
+  <div class="qa"><div class="q">إيه فايدة الـ BatchNorm؟</div>
+  <div class="a">بيعمل normalize لمخرجات الـ layer (mean = 0، variance = 1) وبعدين scale و shift يتعلمهم. بيخلي التدريب أسرع وأكثر استقرار ويسمح بـ learning rate أعلى، وكمان فيه regularization بسيط.</div></div>
+  <div class="qa"><div class="q">ليه <span class="en">bias=False</span> في الـ Conv؟</div>
+  <div class="a">لأن الـ BatchNorm اللي بعدها بتطرح الـ mean، فالـ bias هيتلغي. والـ BatchNorm نفسها فيها shift (β) بيقوم بنفس الدور.</div></div>
+  <div class="qa"><div class="q">إيه فايدة الـ Dropout؟ وليه بيزيد مع العمق؟</div>
+  <div class="a">بيقفل neurons عشوائية أثناء التدريب، فالموديل مايعتمدش على neuron واحد بعينه → generalization أحسن. بيزيد مع العمق لأن الـ layers العميقة فيها parameters أكتر وأكثر عرضة للـ overfitting، وأعلى واحد (0.5) في الـ fully connected.</div></div>
+  <div class="qa"><div class="q">ليه Global Average Pooling بدل Flatten؟</div>
+  <div class="a">Flatten كان هيطلّع 512×3×3 = 4,608 قيمة، والـ FC بعده كان هيبقى فيه 1.2 مليون parameter. الـ GAP بيطلّع 512 بس → FC فيه 131 ألف. parameters أقل يعني overfitting أقل.</div></div>
+  <div class="qa"><div class="q">فين الـ Softmax؟</div>
+  <div class="a">الموديل بيطلّع logits. الـ <span class="en">CrossEntropyLoss</span> في PyTorch بتعمل log-softmax جوّاها (أدق رقميًا). في الـ inference بنعمل <span class="en">.softmax(1)</span> بنفسنا عشان نطلّع احتمالات.</div></div>
+  <div class="qa"><div class="q">عدد الـ parameters كام؟ وأغلبهم فين؟</div>
+  <div class="a">4.8 مليون. حوالي 3.5 مليون منهم في Block 4 لوحده، لأن الـ Conv فيها 256×512×3×3 و 512×512×3×3.</div></div>
+</div>
+
+<div class="page">
+  <h3>عن التدريب</h3>
+  <div class="qa"><div class="q">إيه الـ loss function؟ وإيه هو الـ label smoothing؟</div>
+  <div class="a">Cross-Entropy. الـ label smoothing 0.1 بيخلّي الـ target بدل [0,0,1,0,...] يبقى 0.9 + 0.1/7 للـ class الصح و 0.1/7 للباقي. ده بيمنع الموديل يبقى متأكد 100%، ومفيد لأن FER2013 فيها labels غلط.</div></div>
+  <div class="qa"><div class="q">ليه AdamW مش SGD؟</div>
+  <div class="a">Adam بيظبط الـ learning rate لكل parameter لوحده (بيستخدم momentum ومتوسط مربعات الـ gradients)، فبيوصل أسرع ومحتاج tuning أقل. الـ W معناها إن الـ weight decay متطبق صح ومنفصل عن الـ gradient.</div></div>
+  <div class="qa"><div class="q">إيه هو OneCycle learning rate؟</div>
+  <div class="a">الـ LR بيبدأ صغير، يطلع لحد 0.002 في أول ~30% من التدريب (warm-up)، وبعدين ينزل بالتدريج لقيمة صغيرة جدًا في الآخر. الـ LR العالي في النص بيساعد يستكشف، والواطي في الآخر بيخلي الموديل يستقر في minimum كويس.</div></div>
+  <div class="qa"><div class="q">اشرح خطوات الـ training loop.</div>
+  <div class="a">لكل batch: (1) forward pass نطلّع الـ logits، (2) نحسب الـ loss، (3) <span class="en">zero_grad</span> نمسح الـ gradients القديمة، (4) <span class="en">backward</span> = backpropagation يحسب الـ gradients، (5) <span class="en">optimizer.step</span> يحدّث الـ weights، (6) <span class="en">scheduler.step</span> يحدّث الـ learning rate.</div></div>
+  <div class="qa"><div class="q">ليه <span class="en">zero_grad()</span>؟</div>
+  <div class="a">PyTorch بيجمع (accumulate) الـ gradients. لو مامسحناهاش، الـ gradient بتاع الـ batch الجديد هيتجمع على القديم.</div></div>
+  <div class="qa"><div class="q">الموديل فيه overfitting؟ عرفت منين؟</div>
+  <div class="a">بسيط. من الـ curves: بعد epoch ~38 الـ train accuracy كملت لـ 78% والـ validation ثبتت عند ~71.7%. قللناه بالـ augmentation والـ dropout والـ weight decay والـ label smoothing، وبنحفظ الموديل اللي جاب أحسن validation accuracy.</div></div>
+  <div class="qa"><div class="q">ليه الـ validation accuracy كانت أعلى من الـ train في الأول؟</div>
+  <div class="a">لأن الـ train بيتقاس والموديل عليه augmentation و dropout (صعب)، أما الـ validation فبيتقاس على صور عادية والـ dropout مقفول.</div></div>
+  <div class="qa"><div class="q">batch size و epochs اخترتهم إزاي؟</div>
+  <div class="a">128 مناسب لذاكرة الـ GPU ومستقر مع الـ BatchNorm. 60 epoch لأن الـ validation accuracy ثبتت في الآخر، فزيادة epochs مش هتفرق كتير.</div></div>
+
+  <h3>عن النتايج</h3>
+  <div class="qa"><div class="q">71% ده رقم كويس؟</div>
+  <div class="a">أيوه بالنسبة لـ FER2013. دقة الإنسان عليها ~65%، والـ CNNs المعروفة بتجيب 65–73%. الداتا صعبة: صور 48×48، labels فيها غلط، و emotions شبه بعض.</div></div>
+  <div class="qa"><div class="q">أكتر emotion الموديل بيغلط فيها؟ وليه؟</div>
+  <div class="a">fear (recall 51%) و sad (55%). fear بتتلخبط مع sad و surprise، و sad مع neutral، لأن الملامح قريبة. disgust بتتلخبط مع angry (28%) لأن صورها قليلة وفيها تكشيرة زي الغضب.</div></div>
+  <div class="qa"><div class="q">إيه الفرق بين Precision و Recall؟</div>
+  <div class="a">Precision: من اللي قلت عليهم X، كام فعلًا X (دقة التوقع). Recall: من كل الـ X الحقيقيين، لقيت كام (قدرة الاكتشاف). disgust مثلًا precision 0.79 بس recall 0.56.</div></div>
+  <div class="qa"><div class="q">يعني إيه Test-Time Augmentation؟</div>
+  <div class="a">بنتوقع على الصورة وعلى نسختها المعكوسة وناخد متوسط الاحتمالات. بيقلل الخطأ العشوائي ويزوّد الدقة حوالي 1%، من غير أي تدريب زيادة.</div></div>
+
+  <h3>عن الـ Deployment</h3>
+  <div class="qa"><div class="q">الموديل بيعرف مكان الوش إزاي؟</div>
+  <div class="a">مش الـ CNN بتاعنا. بنستخدم Haar cascade من OpenCV (face detector كلاسيكي) يحدد مكان كل وش، ونقص الوش وندّيه للـ CNN يصنّف الـ emotion.</div></div>
+  <div class="qa"><div class="q">ليه الـ app بيشتغل على CPU؟</div>
+  <div class="a">الموديل صغير (19 MB) والتوقع على وش واحد بياخد جزء من الثانية على الـ CPU. السيرفر المجاني مافيهوش GPU، والـ GPU كان مهم في التدريب بس.</div></div>
+  <div class="qa"><div class="q">لو حد رفع صورة ملوّنة وكبيرة، الموديل بيتعامل معاها إزاي؟</div>
+  <div class="a">الـ predictor بيحوّلها grayscale، ويلاقي الوشوش، ويقص كل وش ويصغّره لـ 48×48 ويعمل normalize لـ [-1, 1]، نفس اللي اتعمل في التدريب بالظبط.</div></div>
+  <div class="qa"><div class="q">لو عايز تحسّن الموديل، هتعمل إيه؟</div>
+  <div class="a">(1) class weights أو oversampling لـ disgust، (2) تدريب أطول مع augmentation أقوى زي mixup، (3) ensemble من كذا موديل، (4) face detector أحدث، (5) داتا أكبر وأوضح زي FER+ اللي labels بتاعتها متصححة.</div></div>
+</div>
+
+<!-- ======================= RUN ======================= -->
+<div class="page qa-start">
+  <h2>11. تشغيل البروجيكت</h2>
+<pre><span class="c"># 1) Environment</span>
+python -m venv .venv
+.venv\Scripts\activate
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+pip install -r requirements-train.txt
+
+<span class="c"># 2) Train (~16 min on GTX 1660 SUPER) -&gt; outputs/best_model.pth + plots</span>
+python train.py
+
+<span class="c"># 3) Evaluate only (test set, plots, report)</span>
+python evaluate.py
+
+<span class="c"># 4) Web apps</span>
+streamlit run streamlit_app.py      <span class="c"># http://localhost:8501</span>
+python app.py                       <span class="c"># http://127.0.0.1:7860  (live webcam)</span></pre>
+
+  <h3>ملخص في سطور (لو الدكتور قالك "لخّص البروجيكت")</h3>
+  <div class="box ok">
+  عملنا <b>CNN من الصفر</b> بـ PyTorch يصنّف مشاعر الوش لـ <b>7 classes</b> على داتا <b>FER2013</b> (35,887 صورة 48×48).
+  الموديل <b>4 conv blocks</b> (Conv-BN-ReLU ×2 + MaxPool + Dropout) وبعدهم Global Average Pooling و Fully Connected، فيه <b>4.8 مليون parameter</b>.
+  درّبناه 60 epoch بـ <b>AdamW</b> و <b>OneCycle LR</b> و <b>label smoothing</b>، مع <b>data augmentation</b> ضد الـ overfitting، واخترنا أحسن epoch بالـ validation.
+  جاب <b>71% accuracy</b> و <b>0.69 Macro F1</b> على الـ test set (أعلى من دقة الإنسان ~65%).
+  وعملناله <b>web app</b> بيلاقي الوشوش بـ OpenCV ويصنّف كل وش، أونلاين على <b>Streamlit Cloud</b> ولوكال بـ <b>Gradio</b> مع webcam لايف.
+  </div>
+
+  <h3>الروابط</h3>
+  <ul>
+    <li>الكود: <span class="en">github.com/mahmoudsaeed8888/facial-emotion-recognition</span></li>
+    <li>الداتا: <span class="en">kaggle.com/datasets/msambare/fer2013</span></li>
+  </ul>
+</div>
+
+</body>
+</html>
