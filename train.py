@@ -43,28 +43,28 @@ def load_split(split):
 
 
 # Augmentation = random small changes so the model sees "new" faces every epoch (reduces overfitting)
-train_tf = v2.Compose([
-    v2.RandomHorizontalFlip(),                                   # a smile is a smile when mirrored
-    v2.RandomAffine(degrees=10, translate=(0.1, 0.1), scale=(0.9, 1.1)),
-    v2.ColorJitter(brightness=0.3, contrast=0.3),                # lighting changes
-    v2.RandomErasing(p=0.25, scale=(0.02, 0.12)),                 # hide a small patch (occlusion)
+train_tf = v2.Compose([    # بيجمع التغيرات كلها 
+    v2.RandomHorizontalFlip(),    # بيقلب الصورة يمين/شمال (مرايا)
+    v2.RandomAffine(degrees=10, translate=(0.1, 0.1), scale=(0.9, 1.1)),   #يحرّك الصورة شوية: يلفّها حبة 
+    v2.ColorJitter(brightness=0.3, contrast=0.3),                # بيخلي الصورة أفتح أو أغمق
+    v2.RandomErasing(p=0.25, scale=(0.02, 0.12)),                 # بيمسح مربع صغير من الصورة
 ])
 
 
-def normalize(x):
-    """[0, 1] -> [-1, 1]  (centred inputs make training easier)."""
+def normalize(x): # بتاخد القيم اللي بين 0 و 1 وتحوّلها لـ -1 و 1. عشان التدريب يبقا اسرع واسهل
     return (x - 0.5) / 0.5
 
 
 def to_tensor(arr):
     """uint8 (N,48,48) -> float tensor (N,1,48,48) scaled to [-1, 1]."""
     return normalize(torch.from_numpy(arr).float().unsqueeze(1) / 255.0)
+     # unsqueeze(1) => بيضيف رقن 1 على الدايمنشن عشان احنا هنشتغل على اتشانل واحده 
 
 
-class FERDataset(Dataset):
+class FERDataset(Dataset):   #الكلاس ده بيجهّز الداتا عشان الموديل ياخدها على باتشز 
     def __init__(self, images, labels, augment=False):
-        self.x = torch.from_numpy(images).float().unsqueeze(1) / 255.0   # kept in [0, 1]
-        self.y = torch.from_numpy(labels).long()
+        self.x = torch.from_numpy(images).float().unsqueeze(1) / 255.0   # kept in [0, 1]   # photo 
+        self.y = torch.from_numpy(labels).long()   # label
         self.augment = augment
 
     def __len__(self):
@@ -72,26 +72,28 @@ class FERDataset(Dataset):
 
     def __getitem__(self, i):
         x = self.x[i]
-        if self.augment:
+        if self.augment:  # الاوجمنتيشن اتطبق ولا لا 
             x = train_tf(x)          # augmentation works on [0, 1] images
         return normalize(x), self.y[i]
 
 
 # ---------------------------------------------------------------- train / eval loops
-def run_epoch(model, loader, criterion, device, optimizer=None, scheduler=None):
+def run_epoch(model, loader, criterion, device, optimizer=None, scheduler=None):   # criterion : loss function(CrossEntropy) , optimizer=None يبقا هنقيم مش هندرب 
     training = optimizer is not None
     model.train(training)
-    total_loss, correct, n = 0.0, 0, 0
-    with torch.set_grad_enabled(training):
+    total_loss = 0.0  # مجموع اللوس على كل الصور 
+    correct = 0  # عدد التوقعات الصح 
+    n = 0  # عدد الصور 
+    with torch.set_grad_enabled(training): # training = true , pytorch start training and calculate gradient 
         for x, y in loader:
             x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
-            logits = model(x)
-            loss = criterion(logits, y)
+            logits = model(x)  # الاوتبوت اللي الموديل طلعه 
+            loss = criterion(logits, y) # CrossEntropyLoss
             if training:
-                optimizer.zero_grad(set_to_none=True)
+                optimizer.zero_grad(set_to_none=True)  # Zero_grad = امسح الgradient القديم 
                 loss.backward()        # backpropagation: compute gradients
-                optimizer.step()       # update the weights
-                scheduler.step()       # update the learning rate
+                optimizer.step()       # update the weights (AdamW)
+                scheduler.step()       # update the learning rate (OnecycleLR)
             total_loss += loss.item() * len(y)
             correct += (logits.argmax(1) == y).sum().item()
             n += len(y)
@@ -99,29 +101,35 @@ def run_epoch(model, loader, criterion, device, optimizer=None, scheduler=None):
 
 
 def main():
-    p = argparse.ArgumentParser()
+    p = argparse.ArgumentParser()  # library in python
+    # add_argument => مكتبه ف بايثون بتساعدنا نقرأ الأوامر 
+
     p.add_argument("--epochs", type=int, default=60)
     p.add_argument("--batch-size", type=int, default=128)
     p.add_argument("--lr", type=float, default=2e-3)
-    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--seed", type=int, default=42) # بنثبت العشوائيه 
     args = p.parse_args()
 
-    torch.manual_seed(args.seed)
-    np.random.seed(args.seed)
-    OUT_DIR.mkdir(exist_ok=True)
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    torch.backends.cudnn.benchmark = True   # pick the fastest conv algorithm for our input size
-    print("Device:", device, torch.cuda.get_device_name(0) if device.type == "cuda" else "")
+    torch.manual_seed(args.seed)   # بيثبّت العشوائية بتاعة PyTorch
+    np.random.seed(args.seed) # بيثبّت العشوائية بتاعة numpy
+    OUT_DIR.mkdir(exist_ok=True) # بيعمل فولدر يخزن فيه النتايج ولو موجود عادي متديش ايرور 
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu") #بيشوف هيشتغل على ال cpu ولا لا 
+    torch.backends.cudnn.benchmark = True   # try many algorithm and pick the fastest 
 
     print("Loading images ...")
     x_all, y_all = load_split("train")
     x_tr, x_val, y_tr, y_val = train_test_split(
-        x_all, y_all, test_size=0.1, stratify=y_all, random_state=args.seed)
+        x_all, y_all, test_size=0.1, stratify=y_all, random_state=args.seed) # بيحافظ على نسبة كل إحساس في train , test 
     print(f"train={len(y_tr)}  val={len(y_val)}")
 
     train_loader = DataLoader(FERDataset(x_tr, y_tr, augment=True), batch_size=args.batch_size,
                               shuffle=True, pin_memory=True, drop_last=True,
                               num_workers=4, persistent_workers=True)   # 4 CPU workers do augmentation
+# pin_memory =بيحط  الباتش في الميموري 
+# drop_last  = بيعمل دروب لاخر باتش لو اصغر من 128
+# num_worker = عدد البروسيس 
+    
     val_loader = DataLoader(FERDataset(x_val, y_val), batch_size=256, pin_memory=True)
 
     model = EmotionCNN().to(device)
@@ -146,12 +154,12 @@ def main():
         print(f"Epoch {epoch:3d}/{args.epochs} | train loss {tr_loss:.3f} acc {tr_acc:.3f} | "
               f"val loss {val_loss:.3f} acc {val_acc:.3f} | {time.time() - t0:.0f}s{mark}", flush=True)
 
-    (OUT_DIR / "history.json").write_text(json.dumps(history, indent=1))
+    (OUT_DIR / "history.json").write_text(json.dumps(history, indent=1))  # بيحفظ الـ history في ملف JSON
     print(f"Best validation accuracy: {best_acc:.4f}")
 
     # Final evaluation on the test set + plots
     import evaluate
-    evaluate.main()
+    evaluate.main()  # بيشغّل فايل evaluate.py اللي بيقيّم الموديل المحفوظ
 
 
 if __name__ == "__main__":
