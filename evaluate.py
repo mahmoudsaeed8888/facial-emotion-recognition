@@ -24,10 +24,8 @@ from model import EMOTIONS, EmotionCNN
 from train import OUT_DIR, load_split, to_tensor
 
 
-@torch.no_grad()
+@torch.no_grad() # (توقع بس، مفيش تدريب).
 def predict(model, x, device, batch=512):
-    """Returns class probabilities. Test-time augmentation: average the prediction of the
-    image and its mirror image (a cheap, common trick that adds ~1% accuracy)."""
     model.eval()
     probs = []
     for i in range(0, len(x), batch):
@@ -35,9 +33,12 @@ def predict(model, x, device, batch=512):
         p = model(xb).softmax(1) + model(torch.flip(xb, dims=[3])).softmax(1)
         probs.append((p / 2).cpu())
     return torch.cat(probs).numpy()
+#توقع على الأصل + softmax ← احتمالات.
+#توقع على المراية (flip على العرض) + softmax.
+#بنجمعهم ونقسم على 2 (متوسط).
 
 
-def plot_curves(history):
+def plot_curves(history):  #الموديل اتعلم كويس ولا لأ؟
     fig, ax = plt.subplots(1, 2, figsize=(12, 4.5))
     epochs = range(1, len(history["train_loss"]) + 1)
     for i, metric in enumerate(["loss", "acc"]):
@@ -52,7 +53,7 @@ def plot_curves(history):
     plt.close(fig)
 
 
-def plot_confusion(cm):
+def plot_confusion(cm):  #الموديل بيغلط في أنهي مشاعر؟ , cm=confusion matrix
     cm_norm = cm / cm.sum(1, keepdims=True)
     fig, ax = plt.subplots(figsize=(8, 7))
     im = ax.imshow(cm_norm, cmap="Blues", vmin=0, vmax=1)
@@ -87,17 +88,17 @@ def plot_samples(images, y_true, y_pred, n=24, seed=0):
 
 def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = EmotionCNN().to(device)
+    model = EmotionCNN().to(device)  #يبني الموديل (أوزان عشوائية لسه) وينقله للجهاز.
     model.load_state_dict(torch.load(OUT_DIR / "best_model.pth", map_location=device))
 
     x_test, y_test = load_split("test")
     probs = predict(model, to_tensor(x_test), device)
-    y_pred = probs.argmax(1)
+    y_pred = probs.argmax(1)  #لكل صورة، بياخد رقم الإحساس صاحب أعلى احتمال
 
-    acc = accuracy_score(y_test, y_pred)
-    macro_f1 = f1_score(y_test, y_pred, average="macro")
-    report = classification_report(y_test, y_pred, target_names=EMOTIONS, digits=3, zero_division=0)
-    cm = confusion_matrix(y_test, y_pred)
+    acc = accuracy_score(y_test, y_pred)   #نسبة الصور اللي الموديل عرفها صح من الكل
+    macro_f1 = f1_score(y_test, y_pred, average="macro")  # Precisio + Recall
+    report = classification_report(y_test, y_pred, target_names=EMOTIONS, digits=3, zero_division=0)  #طلّع تقرير فيه لكل إحساس: precision، recall، f1، وعدد الصور
+    cm = confusion_matrix(y_test, y_pred) # جدول 7×7 (حقيقي × متوقع)، وده اللي بيتبعت لـ plot_confusion.
 
     print(f"\nTest accuracy: {acc:.4f}   Macro F1: {macro_f1:.4f}\n")
     print(report)
