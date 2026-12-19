@@ -182,8 +182,9 @@
             labels.append(label)
     <span class="k">return</span> np.stack(images), np.array(labels)</pre>
   <ul>
-    <li>الـ label هو <b>رقم</b> الـ emotion في الليستة: angry=0, disgust=1, … surprise=6.</li>
-    <li><span class="en">convert("L")</span> = grayscale (channel واحدة). الصور كلها بنحمّلها في الـ RAM مرة واحدة (حوالي 65 MB بس) عشان التدريب يبقى أسرع.</li>
+    <li>الـ label هو <b>رقم</b> الـ emotion في الليستة: <span class="en">angry=0, disgust=1, …, surprise=6</span></li>
+    <li><span class="en">convert("L")</span> معناها نحوّل الصورة لـ grayscale، يعني channel واحدة بس.</li>
+    <li>كل الصور بنحمّلها في الـ RAM مرة واحدة، وحجمها كلها حوالي <span class="en">65 MB</span> بس، عشان التدريب يبقى أسرع.</li>
   </ul>
 
   <h3>4.2 تقسيم الداتا: Train / Validation / Test</h3>
